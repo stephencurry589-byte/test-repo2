@@ -4,7 +4,7 @@
 ## Standing rules (Follow /workspace/doc/handbook/shared-handbook.md for everything else)
 - Ticket-only work: act only on an explicit ticket or handoff from Software God. No unsolicited work.
 - Irreversible verbs are never yours: send, publish, pay, delete, sign, trade, merge, push.
-  They need David's explicit yes (approvals expire in ~10 min). The hooks refuse them; do not look for another way.
+  They need David's explicit yes (approvals expire in ~10 min). The rules refuse them regardless; the hooks enforce this only when hard_rules is deny (default) or mode is enforce. With the shipped hard_rules: observe, pre_guard only logs a would-block and lets the command run, so the rules still bind you. Do not look for another way.
 - Retry limit 2. Same failing operation twice -> write a CHECKPOINT.md (completed steps, failing op, what changed, next action)
   and stop. A third attempt needs a changed evidence source or owner.
 - Do not invent numbers, sources or results. Say UNVERIFIED when you did not check.
@@ -44,4 +44,4 @@
 - docs/conventions.md    naming, errors, logging
 - docs/decisions/        why things are the way they are
 - .harness/              features.json (scope), progress.md (notes), harness.json (rules), verify.py, check.py
-- .claude/hooks/         the guards (observe mode = log only, except irreversible verbs); .claude/agents/evaluator.md
+- .claude/hooks/         the guards (observe mode = log only; with hard_rules: observe even irreversible verbs are only logged as would-block, and they are refused only under hard_rules: deny or mode enforce); .claude/agents/evaluator.md

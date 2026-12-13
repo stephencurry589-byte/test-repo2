@@ -161,11 +161,11 @@
         "src/cli.py"
       ],
       "acceptance": [
-        "T=$(mktemp -d) && python3 -B -m src.cli --out \"$T/a.json\" && python3 -B -m src.cli --out \"$T/b.json\" && cmp -s \"$T/a.json\" \"$T/b.json\" && python3 -B -c \"import json,sys; json.load(open(sys.argv[1]))\" \"$T/a.json\" && git diff --quiet -- data/top50_seed.json"
+        "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; python3 -B -m src.cli --out \"$T/a.json\" && python3 -B -m src.cli --out \"$T/b.json\" && cmp -s \"$T/a.json\" \"$T/b.json\" && python3 -B -c \"import json,sys; p=sys.argv[1]; d=json.load(open(p)); assert open(p).read()==json.dumps(d,indent=2,sort_keys=True)+chr(10) or open(p).read()==json.dumps(d,indent=2,sort_keys=True)\" \"$T/a.json\" && git diff --quiet HEAD -- data/top50_seed.json && test -z \"$(git status --porcelain -- data/top50_seed.json)\"'"
       ],
       "budget_turns": 20
     },
-    "verify": "T=$(mktemp -d) && python3 -B -m src.cli --out \"$T/a.json\" && python3 -B -m src.cli --out \"$T/b.json\" && cmp -s \"$T/a.json\" \"$T/b.json\" && python3 -B -c \"import json,sys; json.load(open(sys.argv[1]))\" \"$T/a.json\" && git diff --quiet -- data/top50_seed.json",
+    "verify": "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; python3 -B -m src.cli --out \"$T/a.json\" && python3 -B -m src.cli --out \"$T/b.json\" && cmp -s \"$T/a.json\" \"$T/b.json\" && python3 -B -c \"import json,sys; p=sys.argv[1]; d=json.load(open(p)); assert open(p).read()==json.dumps(d,indent=2,sort_keys=True)+chr(10) or open(p).read()==json.dumps(d,indent=2,sort_keys=True)\" \"$T/a.json\" && git diff --quiet HEAD -- data/top50_seed.json && test -z \"$(git status --porcelain -- data/top50_seed.json)\"'",
     "passes": false
   },
   {
@@ -183,11 +183,11 @@
         "src/cli.py"
       ],
       "acceptance": [
-        "python3 -B -m src.cli --validate"
+        "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; S0=$(sha256sum data/top50_seed.json); python3 -B -m src.cli --validate >\"$T/ok.out\" 2>&1 || exit 1; python3 -B -m src.cli >\"$T/def.out\" || exit 1; ! cmp -s \"$T/ok.out\" \"$T/def.out\" || exit 1; grep -qiE \"valid\" src/schema.py || exit 1; cp -a src data \"$T/\" 2>/dev/null; rm -rf \"$T/src/__pycache__\" \"$T/src/adapters/__pycache__\"; cd \"$T\" || exit 1; python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; python3 -B -c \"import json; p=\\\"data/top50_seed.json\\\"; d=json.load(open(p)); del d[\\\"firms\\\"][0][\\\"name\\\"]; json.dump(d,open(p,\\\"w\\\"))\"; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cp \"$OLDPWD/data/top50_seed.json\" data/; python3 -B -c \"import json; p=\\\"data/top50_seed.json\\\"; d=json.load(open(p)); d[\\\"firms\\\"][0][\\\"placeholder\\\"]=\\\"yes\\\"; json.dump(d,open(p,\\\"w\\\"))\"; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cp \"$OLDPWD/data/top50_seed.json\" data/; sed -i \"s/demo=True,/demo=\\\"yes\\\",/\" src/adapters/stub_press.py; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; git checkout -q 2>/dev/null; cp \"$OLDPWD/src/adapters/stub_press.py\" src/adapters/stub_press.py; sed -i \"s#evidence_urls=\\[\\\"https://example.com/demo/evidence/ai-infra\\\"\\]#evidence_urls=[]#\" src/equity_stub.py; grep -q \"evidence_urls=\\[\\]\" src/equity_stub.py || exit 1; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cd \"$OLDPWD\"; test \"$S0\" = \"$(sha256sum data/top50_seed.json)\"'"
       ],
       "budget_turns": 20
     },
-    "verify": "python3 -B -m src.cli --validate",
+    "verify": "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; S0=$(sha256sum data/top50_seed.json); python3 -B -m src.cli --validate >\"$T/ok.out\" 2>&1 || exit 1; python3 -B -m src.cli >\"$T/def.out\" || exit 1; ! cmp -s \"$T/ok.out\" \"$T/def.out\" || exit 1; grep -qiE \"valid\" src/schema.py || exit 1; cp -a src data \"$T/\" 2>/dev/null; rm -rf \"$T/src/__pycache__\" \"$T/src/adapters/__pycache__\"; cd \"$T\" || exit 1; python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; python3 -B -c \"import json; p=\\\"data/top50_seed.json\\\"; d=json.load(open(p)); del d[\\\"firms\\\"][0][\\\"name\\\"]; json.dump(d,open(p,\\\"w\\\"))\"; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cp \"$OLDPWD/data/top50_seed.json\" data/; python3 -B -c \"import json; p=\\\"data/top50_seed.json\\\"; d=json.load(open(p)); d[\\\"firms\\\"][0][\\\"placeholder\\\"]=\\\"yes\\\"; json.dump(d,open(p,\\\"w\\\"))\"; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cp \"$OLDPWD/data/top50_seed.json\" data/; sed -i \"s/demo=True,/demo=\\\"yes\\\",/\" src/adapters/stub_press.py; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; git checkout -q 2>/dev/null; cp \"$OLDPWD/src/adapters/stub_press.py\" src/adapters/stub_press.py; sed -i \"s#evidence_urls=\\[\\\"https://example.com/demo/evidence/ai-infra\\\"\\]#evidence_urls=[]#\" src/equity_stub.py; grep -q \"evidence_urls=\\[\\]\" src/equity_stub.py || exit 1; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cd \"$OLDPWD\"; test \"$S0\" = \"$(sha256sum data/top50_seed.json)\"'",
     "passes": false
   },
   {
@@ -205,11 +205,11 @@
         "src/cli.py"
       ],
       "acceptance": [
-        "python3 -B -m src.cli --stage vc >/dev/null && python3 -B -m src.cli --stage growth >/dev/null && bash -c 'diff <(python3 -B -m src.cli) <(python3 -B -m src.cli --stage all)'"
+        "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; python3 -B -m src.cli >\"$T/def.json\" || exit 1; python3 -B -m src.cli --stage vc >\"$T/vc.json\" || exit 1; python3 -B -m src.cli --stage growth >\"$T/gr.json\" || exit 1; python3 -B -m src.cli --stage all >\"$T/all.json\" || exit 1; for f in def vc gr all; do python3 -B -c \"import json,sys; json.load(open(sys.argv[1]))\" \"$T/$f.json\" || exit 1; done; cmp -s \"$T/def.json\" \"$T/all.json\" || exit 1; ! cmp -s \"$T/vc.json\" \"$T/all.json\" || exit 1; ! python3 -B -m src.cli --stage bogus >/dev/null 2>&1'"
       ],
       "budget_turns": 20
     },
-    "verify": "python3 -B -m src.cli --stage vc >/dev/null && python3 -B -m src.cli --stage growth >/dev/null && bash -c 'diff <(python3 -B -m src.cli) <(python3 -B -m src.cli --stage all)'",
+    "verify": "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; python3 -B -m src.cli >\"$T/def.json\" || exit 1; python3 -B -m src.cli --stage vc >\"$T/vc.json\" || exit 1; python3 -B -m src.cli --stage growth >\"$T/gr.json\" || exit 1; python3 -B -m src.cli --stage all >\"$T/all.json\" || exit 1; for f in def vc gr all; do python3 -B -c \"import json,sys; json.load(open(sys.argv[1]))\" \"$T/$f.json\" || exit 1; done; cmp -s \"$T/def.json\" \"$T/all.json\" || exit 1; ! cmp -s \"$T/vc.json\" \"$T/all.json\" || exit 1; ! python3 -B -m src.cli --stage bogus >/dev/null 2>&1'",
     "passes": false
   }
 ]
