@@ -1,0 +1,112 @@
+{
+  "_comment": "PILOT OVERLAY for stephencurry589-byte/test-repo2 (VC AUM sensor). mode=observe AND hard_rules=observe: week 1 logs only, zero behaviour change. Flip hard_rules to deny with graduation (David's yes).",
+  "version": 1,
+  "mode": "observe",
+  "features": ".harness/features.json",
+  "progress": ".harness/progress.md",
+  "evidence": ".harness/evidence.jsonl",
+  "reviews": ".harness/reviews.jsonl",
+  "max_features_per_session": 1,
+  "require_review": true,
+  "enforce_approval_file": ".harness/ENFORCE-YES.md",
+  "init": {
+    "install": "",
+    "start": "",
+    "health": "",
+    "smoke": "python3 -B tests/test_smoke.py"
+  },
+  "always_allowed": [
+    ".harness/progress.md",
+    ".harness/features.json"
+  ],
+  "protected": [
+    "tests/**"
+  ],
+  "locked": [
+    ".harness/harness.json",
+    ".harness/verify.py",
+    ".harness/check.py",
+    ".harness/ENFORCE-YES.md",
+    ".claude/settings.json",
+    ".claude/hooks/**",
+    ".claude/agents/**"
+  ],
+  "irreversible": [
+    {
+      "verb": "push",
+      "pattern": "\\bgit\\s+(?:-C\\s+\\S+\\s+)?push\\b",
+      "why": "publishes commits to a shared remote"
+    },
+    {
+      "verb": "merge",
+      "pattern": "\\bgit\\s+(?:-C\\s+\\S+\\s+)?merge(?![-\\w])",
+      "why": "changes shared branch history; merges follow Tess's gate and David's yes"
+    },
+    {
+      "verb": "merge",
+      "pattern": "\\bgh\\s+pr\\s+merge\\b",
+      "why": "merges into a shared branch"
+    },
+    {
+      "verb": "publish",
+      "pattern": "\\bgh\\s+(?:pr\\s+create|release\\s+create|repo\\s+create)\\b",
+      "why": "publishes to a shared remote"
+    },
+    {
+      "verb": "publish",
+      "pattern": "\\b(?:npm|pnpm|yarn)\\s+publish\\b|\\btwine\\s+upload\\b|\\bcargo\\s+publish\\b",
+      "why": "publishes a package"
+    },
+    {
+      "verb": "send",
+      "pattern": "\\b(?:sendmail|mailx?)\\b|hooks\\.slack\\.com|\\bgh\\s+(?:pr|issue)\\s+(?:comment|review)\\b",
+      "why": "sends a message to people"
+    },
+    {
+      "verb": "sign",
+      "pattern": "\\bgpg\\b.*--(?:clear)?sign\\b|\\bgit\\s+tag\\s+(?:-\\w*s\\w*|--sign)\\b",
+      "why": "signs on David's behalf"
+    },
+    {
+      "verb": "pay",
+      "pattern": "\\bstripe\\s+(?:charges|payment_intents|refunds)\\s+create\\b",
+      "why": "moves money"
+    },
+    {
+      "verb": "trade",
+      "pattern": "\\b(?:place|submit)[_-]?order\\b",
+      "why": "places a trade"
+    },
+    {
+      "verb": "delete",
+      "pattern": "\\bgit\\s+(?:-C\\s+\\S+\\s+)?branch\\s+-D\\b|\\bgh\\s+repo\\s+delete\\b|\\bgit\\s+clean\\s+-\\w*f",
+      "why": "deletes work that may not be recoverable"
+    },
+    {
+      "verb": "delete",
+      "pattern": "^(?!.*\\.agent_worktrees/).*\\bgit\\s+worktree\\s+remove\\b.*(?:--force|\\s-f)\\b",
+      "why": "git worktree remove --force is allowed only on your own .agent_worktrees/<task_id>"
+    }
+  ],
+  "deny": [
+    {
+      "pattern": "\\bgit\\s+(?:commit|push)\\b.*--no-verify",
+      "why": "skips the checks the harness relies on"
+    },
+    {
+      "pattern": "\\brm\\s+-\\w*[rf]\\w*\\s+(?:/|~|\\.\\.?|\\*)(?:\\s|$)",
+      "why": "deletes the repo or the home folder"
+    },
+    {
+      "pattern": "\\bgit\\s+reset\\s+--hard\\b",
+      "why": "throws away work another session may need"
+    }
+  ],
+  "weak_verify": [
+    "^\\s*$",
+    "^\\s*(true|:|exit\\s+0)\\s*$",
+    "^\\s*echo\\b[^|;&]*$",
+    "\\|\\|\\s*(true|:)\\s*$"
+  ],
+  "hard_rules": "observe"
+}

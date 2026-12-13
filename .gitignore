@@ -8,3 +8,14 @@ venv/
 
 # Verification run artifacts (PROOF may live outside repo)
 .cursor/skills/verify-vc-aum-sensor/artifacts/
+# --- coding harness (merge into .gitignore; do not overwrite) ---
+.harness/.session.json
+.harness/gate.log
+.harness/evidence.jsonl
+.harness/reviews.jsonl
+.harness/tools_seen.json
+.harness/dev.log
+.harness/dev.pid
+.agent_worktrees/
+__pycache__/
+*.py[cod]
