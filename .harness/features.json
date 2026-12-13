@@ -1,0 +1,215 @@
+[
+  {
+    "id": "PF-001",
+    "category": "baseline",
+    "description": "The six-test smoke suite passes (schema, stub adapter, rollup, seed, equity stub)",
+    "steps": [
+      "run python3 tests/test_smoke.py",
+      "see 'Ran 6 tests' and OK"
+    ],
+    "contract": {
+      "allowed_paths": [
+        "src/**"
+      ],
+      "acceptance": [
+        "python3 -B tests/test_smoke.py"
+      ],
+      "budget_turns": 20
+    },
+    "verify": "python3 -B tests/test_smoke.py",
+    "passes": false
+  },
+  {
+    "id": "PF-002",
+    "category": "baseline",
+    "description": "The CLI prints a JSON rollup built only from placeholder seed firms and demo events",
+    "steps": [
+      "run python3 -m src.cli",
+      "stdout is JSON",
+      "seed_all_placeholder is true and at least one demo event is listed"
+    ],
+    "contract": {
+      "allowed_paths": [
+        "src/cli.py",
+        "src/trends.py"
+      ],
+      "acceptance": [
+        "python3 -B -m src.cli | python3 -B -c \"import json,sys; d=json.load(sys.stdin); assert d['seed_all_placeholder'] is True and len(d['events'])>=1\""
+      ],
+      "budget_turns": 20
+    },
+    "verify": "python3 -B -m src.cli | python3 -B -c \"import json,sys; d=json.load(sys.stdin); assert d['seed_all_placeholder'] is True and len(d['events'])>=1\"",
+    "passes": false
+  },
+  {
+    "id": "PF-003",
+    "category": "baseline",
+    "description": "The seed loads 1 to 15 firms and every firm is marked placeholder",
+    "steps": [
+      "load the seed through src.cli.load_seed",
+      "count is between 1 and 15",
+      "every firm has placeholder true"
+    ],
+    "contract": {
+      "allowed_paths": [
+        "data/**",
+        "src/schema.py"
+      ],
+      "acceptance": [
+        "python3 -B -c \"from src.cli import load_seed; f=load_seed(); assert 1<=len(f)<=15 and all(x.placeholder for x in f)\""
+      ],
+      "budget_turns": 20
+    },
+    "verify": "python3 -B -c \"from src.cli import load_seed; f=load_seed(); assert 1<=len(f)<=15 and all(x.placeholder for x in f)\"",
+    "passes": false
+  },
+  {
+    "id": "PF-004",
+    "category": "baseline",
+    "description": "The stub press adapter returns one or two events and every event is marked demo",
+    "steps": [
+      "call StubPressAdapter().fetch_events()",
+      "1 to 2 events",
+      "each has demo true"
+    ],
+    "contract": {
+      "allowed_paths": [
+        "src/adapters/**"
+      ],
+      "acceptance": [
+        "python3 -B -c \"from src.adapters.stub_press import StubPressAdapter as A; e=A().fetch_events(); assert 1<=len(e)<=2 and all(x.demo for x in e)\""
+      ],
+      "budget_turns": 20
+    },
+    "verify": "python3 -B -c \"from src.adapters.stub_press import StubPressAdapter as A; e=A().fetch_events(); assert 1<=len(e)<=2 and all(x.demo for x in e)\"",
+    "passes": false
+  },
+  {
+    "id": "PF-005",
+    "category": "baseline",
+    "description": "Equity theme hypotheses are all demo and each cites evidence URLs",
+    "steps": [
+      "call src.equity_stub.theme_hypotheses()",
+      "every item has demo true",
+      "every item has evidence_urls"
+    ],
+    "contract": {
+      "allowed_paths": [
+        "src/equity_stub.py"
+      ],
+      "acceptance": [
+        "python3 -B -c \"from src.equity_stub import theme_hypotheses as t; h=t(); assert h and all(x.demo and x.evidence_urls for x in h)\""
+      ],
+      "budget_turns": 20
+    },
+    "verify": "python3 -B -c \"from src.equity_stub import theme_hypotheses as t; h=t(); assert h and all(x.demo and x.evidence_urls for x in h)\"",
+    "passes": false
+  },
+  {
+    "id": "PF-006",
+    "category": "baseline",
+    "description": "The repo's own verification helper reports doctor PASS",
+    "steps": [
+      "run .cursor/skills/verify-vc-aum-sensor/scripts/verify.sh doctor",
+      "exit 0"
+    ],
+    "contract": {
+      "allowed_paths": [
+        ".cursor/skills/verify-vc-aum-sensor/**"
+      ],
+      "acceptance": [
+        ".cursor/skills/verify-vc-aum-sensor/scripts/verify.sh doctor"
+      ],
+      "budget_turns": 20
+    },
+    "verify": ".cursor/skills/verify-vc-aum-sensor/scripts/verify.sh doctor",
+    "passes": false
+  },
+  {
+    "id": "SW03-01",
+    "category": "forward",
+    "description": "Add --format md flag to src/cli.py rendering a concise Markdown summary table of firms, placeholder/demo flags, and events while keeping default JSON output (python3 -m src.cli) unchanged",
+    "steps": [
+      "run python3 -m src.cli --format md",
+      "stdout is a Markdown table covering firms, placeholder/demo flags and events",
+      "run python3 -m src.cli with no flag and confirm JSON output is unchanged"
+    ],
+    "contract": {
+      "allowed_paths": [
+        "src/cli.py"
+      ],
+      "acceptance": [
+        "python3 -B -m src.cli --format md | grep -q '^|' && python3 -B -m src.cli | python3 -B -c \"import json,sys; json.load(sys.stdin)\""
+      ],
+      "budget_turns": 20
+    },
+    "verify": "python3 -B -m src.cli --format md | grep -q '^|' && python3 -B -m src.cli | python3 -B -c \"import json,sys; json.load(sys.stdin)\"",
+    "passes": false
+  },
+  {
+    "id": "SW03-02",
+    "category": "forward",
+    "description": "Add --out <path> flag to src/cli.py to write deterministic key-sorted JSON rollup to a file path (exit 0) without mutating data/top50_seed.json",
+    "steps": [
+      "run python3 -m src.cli --out <tmp path>",
+      "exit 0 and the file holds key-sorted JSON",
+      "running twice yields byte-identical files",
+      "data/top50_seed.json is unchanged"
+    ],
+    "contract": {
+      "allowed_paths": [
+        "src/cli.py"
+      ],
+      "acceptance": [
+        "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; python3 -B -m src.cli --out \"$T/a.json\" && python3 -B -m src.cli --out \"$T/b.json\" && cmp -s \"$T/a.json\" \"$T/b.json\" && python3 -B -c \"import json,sys; p=sys.argv[1]; d=json.load(open(p)); assert open(p).read()==json.dumps(d,indent=2,sort_keys=True)+chr(10) or open(p).read()==json.dumps(d,indent=2,sort_keys=True)\" \"$T/a.json\" && git diff --quiet HEAD -- data/top50_seed.json && test -z \"$(git status --porcelain -- data/top50_seed.json)\"'"
+      ],
+      "budget_turns": 20
+    },
+    "verify": "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; python3 -B -m src.cli --out \"$T/a.json\" && python3 -B -m src.cli --out \"$T/b.json\" && cmp -s \"$T/a.json\" \"$T/b.json\" && python3 -B -c \"import json,sys; p=sys.argv[1]; d=json.load(open(p)); assert open(p).read()==json.dumps(d,indent=2,sort_keys=True)+chr(10) or open(p).read()==json.dumps(d,indent=2,sort_keys=True)\" \"$T/a.json\" && git diff --quiet HEAD -- data/top50_seed.json && test -z \"$(git status --porcelain -- data/top50_seed.json)\"'",
+    "passes": false
+  },
+  {
+    "id": "SW03-03",
+    "category": "forward",
+    "description": "Add strict seed & event schema validation in src/schema.py invoked via python3 -m src.cli --validate (exits non-zero on missing required fields, non-boolean placeholder/demo, or empty evidence_urls)",
+    "steps": [
+      "run python3 -m src.cli --validate on the shipped seed and demo events",
+      "exit 0 on valid data",
+      "exit non-zero on missing required fields, non-boolean placeholder/demo, or empty evidence_urls"
+    ],
+    "contract": {
+      "allowed_paths": [
+        "src/schema.py",
+        "src/cli.py"
+      ],
+      "acceptance": [
+        "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; S0=$(sha256sum data/top50_seed.json); python3 -B -m src.cli --validate >\"$T/ok.out\" 2>&1 || exit 1; python3 -B -m src.cli >\"$T/def.out\" || exit 1; ! cmp -s \"$T/ok.out\" \"$T/def.out\" || exit 1; grep -qiE \"valid\" src/schema.py || exit 1; cp -a src data \"$T/\" 2>/dev/null; rm -rf \"$T/src/__pycache__\" \"$T/src/adapters/__pycache__\"; cd \"$T\" || exit 1; python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; python3 -B -c \"import json; p=\\\"data/top50_seed.json\\\"; d=json.load(open(p)); del d[\\\"firms\\\"][0][\\\"name\\\"]; json.dump(d,open(p,\\\"w\\\"))\"; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cp \"$OLDPWD/data/top50_seed.json\" data/; python3 -B -c \"import json; p=\\\"data/top50_seed.json\\\"; d=json.load(open(p)); d[\\\"firms\\\"][0][\\\"placeholder\\\"]=\\\"yes\\\"; json.dump(d,open(p,\\\"w\\\"))\"; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cp \"$OLDPWD/data/top50_seed.json\" data/; sed -i \"s/demo=True,/demo=\\\"yes\\\",/\" src/adapters/stub_press.py; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; git checkout -q 2>/dev/null; cp \"$OLDPWD/src/adapters/stub_press.py\" src/adapters/stub_press.py; sed -i \"s#evidence_urls=\\[\\\"https://example.com/demo/evidence/ai-infra\\\"\\]#evidence_urls=[]#\" src/equity_stub.py; grep -q \"evidence_urls=\\[\\]\" src/equity_stub.py || exit 1; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cd \"$OLDPWD\"; test \"$S0\" = \"$(sha256sum data/top50_seed.json)\"'"
+      ],
+      "budget_turns": 20
+    },
+    "verify": "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; S0=$(sha256sum data/top50_seed.json); python3 -B -m src.cli --validate >\"$T/ok.out\" 2>&1 || exit 1; python3 -B -m src.cli >\"$T/def.out\" || exit 1; ! cmp -s \"$T/ok.out\" \"$T/def.out\" || exit 1; grep -qiE \"valid\" src/schema.py || exit 1; cp -a src data \"$T/\" 2>/dev/null; rm -rf \"$T/src/__pycache__\" \"$T/src/adapters/__pycache__\"; cd \"$T\" || exit 1; python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; python3 -B -c \"import json; p=\\\"data/top50_seed.json\\\"; d=json.load(open(p)); del d[\\\"firms\\\"][0][\\\"name\\\"]; json.dump(d,open(p,\\\"w\\\"))\"; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cp \"$OLDPWD/data/top50_seed.json\" data/; python3 -B -c \"import json; p=\\\"data/top50_seed.json\\\"; d=json.load(open(p)); d[\\\"firms\\\"][0][\\\"placeholder\\\"]=\\\"yes\\\"; json.dump(d,open(p,\\\"w\\\"))\"; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cp \"$OLDPWD/data/top50_seed.json\" data/; sed -i \"s/demo=True,/demo=\\\"yes\\\",/\" src/adapters/stub_press.py; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; git checkout -q 2>/dev/null; cp \"$OLDPWD/src/adapters/stub_press.py\" src/adapters/stub_press.py; sed -i \"s#evidence_urls=\\[\\\"https://example.com/demo/evidence/ai-infra\\\"\\]#evidence_urls=[]#\" src/equity_stub.py; grep -q \"evidence_urls=\\[\\]\" src/equity_stub.py || exit 1; ! python3 -B -m src.cli --validate >/dev/null 2>&1 || exit 1; cd \"$OLDPWD\"; test \"$S0\" = \"$(sha256sum data/top50_seed.json)\"'",
+    "passes": false
+  },
+  {
+    "id": "SW03-04",
+    "category": "forward",
+    "description": "Add optional --stage <vc|growth|all> trend filter in src/trends.py and src/cli.py preserving backward-compatible default output",
+    "steps": [
+      "run python3 -m src.cli --stage vc, --stage growth and --stage all",
+      "each exits 0",
+      "default output (no flag) is identical to --stage all"
+    ],
+    "contract": {
+      "allowed_paths": [
+        "src/trends.py",
+        "src/cli.py"
+      ],
+      "acceptance": [
+        "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; python3 -B -m src.cli >\"$T/def.json\" || exit 1; python3 -B -m src.cli --stage vc >\"$T/vc.json\" || exit 1; python3 -B -m src.cli --stage growth >\"$T/gr.json\" || exit 1; python3 -B -m src.cli --stage all >\"$T/all.json\" || exit 1; for f in def vc gr all; do python3 -B -c \"import json,sys; json.load(open(sys.argv[1]))\" \"$T/$f.json\" || exit 1; done; cmp -s \"$T/def.json\" \"$T/all.json\" || exit 1; ! cmp -s \"$T/vc.json\" \"$T/all.json\" || exit 1; ! python3 -B -m src.cli --stage bogus >/dev/null 2>&1'"
+      ],
+      "budget_turns": 20
+    },
+    "verify": "bash -c 'T=$(mktemp -d) || exit 1; trap \"rm -rf \\\"$T\\\"\" EXIT; python3 -B -m src.cli >\"$T/def.json\" || exit 1; python3 -B -m src.cli --stage vc >\"$T/vc.json\" || exit 1; python3 -B -m src.cli --stage growth >\"$T/gr.json\" || exit 1; python3 -B -m src.cli --stage all >\"$T/all.json\" || exit 1; for f in def vc gr all; do python3 -B -c \"import json,sys; json.load(open(sys.argv[1]))\" \"$T/$f.json\" || exit 1; done; cmp -s \"$T/def.json\" \"$T/all.json\" || exit 1; ! cmp -s \"$T/vc.json\" \"$T/all.json\" || exit 1; ! python3 -B -m src.cli --stage bogus >/dev/null 2>&1'",
+    "passes": false
+  }
+]
